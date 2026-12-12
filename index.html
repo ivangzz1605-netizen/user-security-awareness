@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Security Awareness — Plan Integral de Ciberseguridad Residencial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { background-color: #020617; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const INITIAL_DEVICES = [
+      { id: "DEV-001", categoria: "Cómputo", tipo: "Laptop", marca: "Lenovo", modelo: "ThinkPad T14s Gen 3", serie: "PF3X98A1", anio: 2023, garantia: "Vigente", ubicacion: "Estudio / Oficina", responsable: "Titular", valor: 24500, criticidad: "Alta", exposicion: "Portátil / Robo / Internet", amenaza: "Robo de equipo, phishing, malware, fuga de datos", riesgo: "Crítico", ctrlRed: "Firewall activo, VPN en redes públicas, DNS seguro (1.1.1.2)", ctrlDatos: "BitLocker activo, Windows Hello + PIN robusto, cuenta estándar", ctrlHumano: "No abrir adjuntos sospechosos; gestor de contraseñas", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-002", categoria: "Cómputo", tipo: "Monitor", marca: "Lenovo", modelo: "ThinkVision P24h-20", serie: "V9087654", anio: 2023, garantia: "Vigente", ubicacion: "Estudio / Oficina", responsable: "Titular", valor: 6200, criticidad: "Baja", exposicion: "Física / Local", amenaza: "Visualización no autorizada (Shoulder surfing)", riesgo: "Bajo", ctrlRed: "Bloqueo automático de sesión en PC vinculada (Win+L)", ctrlDatos: "Sin almacenamiento interno; puertos USB-C controlados", ctrlHumano: "Bloquear pantalla al levantarse del escritorio", controls: { cifrado: null, segmentacion: null, parches: true, respaldo: null } },
+      { id: "DEV-003", categoria: "Comunicación", tipo: "Smartphone", marca: "Apple", modelo: "iPhone 15", serie: "G6T4R921KL", anio: 2024, garantia: "Vencida", ubicacion: "Personal / Móvil", responsable: "Titular", valor: 18900, criticidad: "Alta", exposicion: "Portátil / Robo / Celular", amenaza: "Robo físico, SIM swapping, smishing, banca móvil", riesgo: "Crítico", ctrlRed: "PIN de eSIM activo, bloqueo automático 30s, Face ID", ctrlDatos: "Cifrado nativo iOS, Encontrar mi iPhone + borrado remoto", ctrlHumano: "Desconfiar de SMS bancarios; verificar remitentes", controls: { cifrado: true, segmentacion: null, parches: true, respaldo: true } },
+      { id: "DEV-004", categoria: "Redes y Telecom", tipo: "Router Wi-Fi", marca: "TP-Link", modelo: "Archer AX55", serie: "2239104982", anio: 2024, garantia: "Vigente", ubicacion: "Sala Principal", responsable: "Hogar (General)", valor: 2100, criticidad: "Crítica", exposicion: "Internet Directo / Wi-Fi", amenaza: "Intrusión Wi-Fi, secuestro DNS, acceso no autorizado a LAN", riesgo: "Crítico", ctrlRed: "Cifrado WPA3-Personal, WPS y UPnP deshabilitados", ctrlDatos: "Contraseña admin única y robusta, Red Invitados aislada", ctrlHumano: "No compartir clave principal con visitas (usar Red Invitados)", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-005", categoria: "Entretenimiento", tipo: "Smart TV", marca: "Samsung", modelo: "Crystal UHD 55\" CU8000", serie: "098X321987", anio: 2023, garantia: "Vencida", ubicacion: "Sala Principal", responsable: "Hogar (General)", valor: 11500, criticidad: "Baja", exposicion: "Red Local (IoT)", amenaza: "Seguimiento de datos (ACR), firmware desactualizado", riesgo: "Medio", ctrlRed: "Conectada en subred/Wi-Fi IoT aislada de PCs", ctrlDatos: "Desactivar recolección de datos (ACR) y permisos extra", ctrlHumano: "No iniciar sesión en cuentas personales críticas en la TV", controls: { cifrado: null, segmentacion: true, parches: true, respaldo: null } },
+      { id: "DEV-006", categoria: "Periféricos", tipo: "Impresora Multifuncional", marca: "Epson", modelo: "EcoTank L3250", serie: "X89K112233", anio: 2022, garantia: "Vencida", ubicacion: "Estudio / Oficina", responsable: "Familia", valor: 4300, criticidad: "Media", exposicion: "Red Local (LAN/Wi-Fi)", amenaza: "Impresión remota no autorizada, intercepción de documentos", riesgo: "Medio", ctrlRed: "Desactivar Epson Connect/nube; IP estática local", ctrlDatos: "Acceso protegido por contraseña en panel web interno", ctrlHumano: "Retirar documentos confidenciales inmediatamente de bandeja", controls: { cifrado: null, segmentacion: true, parches: true, respaldo: null } },
+      { id: "DEV-007", categoria: "Smart Home / Seguridad", tipo: "Cámara de Seguridad", marca: "Tapo (TP-Link)", modelo: "Tapo C210", serie: "TP99887766", anio: 2025, garantia: "Vigente", ubicacion: "Entrada / Cochera", responsable: "Hogar (General)", valor: 850, criticidad: "Alta", exposicion: "Internet / Nube IoT / Física", amenaza: "Acceso no autorizado a video en vivo, robo de cuenta", riesgo: "Alto", ctrlRed: "Subred IoT aislada, bloqueo de acceso RTSP externo", ctrlDatos: "2FA obligatorio en app Tapo, cifrado de tarjeta MicroSD", ctrlHumano: "Modo privacidad activo cuando la familia está en casa", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-008", categoria: "Audio y Video", tipo: "Bocina Inteligente", marca: "Amazon", modelo: "Echo Dot (5ta Gen)", serie: "G092211004", anio: 2024, garantia: "Vencida", ubicacion: "Recámara Principal", responsable: "Familia", valor: 1100, criticidad: "Media", exposicion: "Red Local (IoT) / Audio", amenaza: "Activación accidental, compras por voz no autorizadas", riesgo: "Medio", ctrlRed: "Conectada a red IoT aislada, Wi-Fi WPA2/WPA3", ctrlDatos: "2FA en cuenta Amazon, PIN de compras por voz", ctrlHumano: "Botón físico de silencio (mute) en reuniones privadas", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: null } },
+      { id: "DEV-009", categoria: "Cómputo", tipo: "PC de Escritorio", marca: "ASUS", modelo: "ROG Strix B550-F", serie: "SN-PC884210", anio: 2023, garantia: "Vencida", ubicacion: "Estudio / Oficina", responsable: "Titular", valor: 26800, criticidad: "Alta", exposicion: "Red Local / Internet", amenaza: "Ransomware, troyanos en descargas, pérdida de archivos", riesgo: "Crítico", ctrlRed: "Windows Defender + Firewall, bloqueo puertos entrantes", ctrlDatos: "Cifrado de unidad, navegador con bloqueador de scripts", ctrlHumano: "Verificar descargas y usar 2FA en correo/redes", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-010", categoria: "Cómputo", tipo: "Tablet", marca: "Apple", modelo: "iPad Air (5ta Gen)", serie: "DMPX92K41L", anio: 2024, garantia: "Vencida", ubicacion: "Personal / Móvil", responsable: "Familia", valor: 12400, criticidad: "Media", exposicion: "Portátil / Wi-Fi", amenaza: "Pérdida en movilidad, acceso a cuentas sincronizadas", riesgo: "Alto", ctrlRed: "Touch ID + código alfanumérico de 6 dígitos", ctrlDatos: "Cifrado nativo iPadOS, Encontrar mi iPad activo", ctrlHumano: "Evitar redes Wi-Fi abiertas sin VPN", controls: { cifrado: true, segmentacion: null, parches: true, respaldo: true } },
+      { id: "DEV-011", categoria: "Redes y Telecom", tipo: "Repetidor / Mesh", marca: "TP-Link", modelo: "Deco X50 (Nodo 2)", serie: "2241098871", anio: 2024, garantia: "Vencida", ubicacion: "Recámara Principal", responsable: "Hogar (General)", valor: 2400, criticidad: "Alta", exposicion: "Red Local / Wi-Fi", amenaza: "Suplantación de nodo (Evil Twin), brecha en enlace Mesh", riesgo: "Alto", ctrlRed: "Cifrado WPA3 uniforme en toda la malla, aislamiento AP", ctrlDatos: "2FA en cuenta TP-Link ID para administración remota", ctrlHumano: "Revisar periódicamente dispositivos conectados en app", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: null } },
+      { id: "DEV-012", categoria: "Redes y Telecom", tipo: "Módem Fibra", marca: "Huawei", modelo: "EchoLife HG8145V5", serie: "48575443A91", anio: 2023, garantia: "Vencida", ubicacion: "Sala Principal", responsable: "Hogar (General)", valor: 1500, criticidad: "Crítica", exposicion: "Internet Directo (WAN)", amenaza: "Ataques desde WAN, credenciales por defecto del ISP", riesgo: "Crítico", ctrlRed: "Firewall SPI activo, administración remota WAN apagada", ctrlDatos: "Cambio de usuario/clave admin del módem y Wi-Fi base", ctrlHumano: "No exponer puertos (Port Forwarding) sin necesidad", controls: { cifrado: true, segmentacion: true, parches: false, respaldo: null } },
+      { id: "DEV-013", categoria: "Entretenimiento", tipo: "Consola", marca: "Sony", modelo: "PlayStation 5 Slim", serie: "S01-9948210", anio: 2024, garantia: "Vencida", ubicacion: "Sala Principal", responsable: "Titular", valor: 11900, criticidad: "Media", exposicion: "Internet / Red Local", amenaza: "Robo de cuenta PSN, cargos no autorizados en tienda", riesgo: "Medio", ctrlRed: "UPnP controlado / NAT Tipo 2 sin abrir DMZ", ctrlDatos: "2FA por app autenticadora en PSN + PIN de compra", ctrlHumano: "No compartir credenciales de cuenta con terceros", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-014", categoria: "Entretenimiento", tipo: "Streaming Stick", marca: "Roku", modelo: "Streaming Stick 4K", serie: "YH00891234", anio: 2023, garantia: "Vencida", ubicacion: "Recámara Principal", responsable: "Familia", valor: 1150, criticidad: "Baja", exposicion: "Red Local (IoT)", amenaza: "Compromiso de cuenta de streaming, phishing en apps", riesgo: "Bajo", ctrlRed: "Aislado en red Wi-Fi IoT, sin acceso a red interna", ctrlDatos: "PIN de vinculación de canales en cuenta Roku", ctrlHumano: "Descargar apps solo desde la tienda oficial", controls: { cifrado: null, segmentacion: true, parches: true, respaldo: null } },
+      { id: "DEV-015", categoria: "Smart Home / Seguridad", tipo: "Timbre Inteligente", marca: "Ring", modelo: "Video Doorbell (2da Gen)", serie: "RNG7741209", anio: 2024, garantia: "Vencida", ubicacion: "Entrada / Cochera", responsable: "Hogar (General)", valor: 2200, criticidad: "Alta", exposicion: "Internet / Perimetral", amenaza: "Acceso no autorizado a cámara exterior, manipulación", riesgo: "Alto", ctrlRed: "Red Wi-Fi IoT dedicada con señal estable", ctrlDatos: "2FA obligatorio en cuenta Ring + cifrado E2EE", ctrlHumano: "Revisar alertas y compartir acceso solo con familiares", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-016", categoria: "Smart Home / Seguridad", tipo: "Cerradura Inteligente", marca: "Yale", modelo: "Assure Lock SL", serie: "YL-5541092", anio: 2025, garantia: "Vigente", ubicacion: "Entrada / Cochera", responsable: "Hogar (General)", valor: 4900, criticidad: "Crítica", exposicion: "Física / Perimetral / BLE", amenaza: "Acceso físico no autorizado al hogar, clonación de PIN", riesgo: "Crítico", ctrlRed: "Comunicación cifrada AES-128 BLE/Wi-Fi Bridge", ctrlDatos: "Códigos PIN individuales por persona, bloqueo 10s", ctrlHumano: "Nunca anotar códigos de acceso ni enviarlos por chat", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: true } },
+      { id: "DEV-017", categoria: "Periféricos", tipo: "Disco Externo", marca: "Western Digital", modelo: "My Passport 2TB", serie: "WX32A89104", anio: 2023, garantia: "Vencida", ubicacion: "Estudio / Oficina", responsable: "Titular", valor: 1650, criticidad: "Alta", exposicion: "Física / USB Local", amenaza: "Robo físico del disco, infección por malware vía USB", riesgo: "Alto", ctrlRed: "Desconectado cuando no se respalda (Air-gapped)", ctrlDatos: "Cifrado por hardware AES-256 bits con clave maestra", ctrlHumano: "Regla 3-2-1: respaldo mensual verificado; no prestar", controls: { cifrado: true, segmentacion: null, parches: null, respaldo: true } },
+      { id: "DEV-018", categoria: "Audio y Video", tipo: "Barra de Sonido", marca: "LG", modelo: "SN5R 4.1 Canales", serie: "209HZKP112", anio: 2023, garantia: "Vencida", ubicacion: "Sala Principal", responsable: "Hogar (General)", valor: 4800, criticidad: "Baja", exposicion: "Bluetooth / Local", amenaza: "Emparejamiento Bluetooth no autorizado por vecinos", riesgo: "Bajo", ctrlRed: "Conexión principal por cable HDMI ARC", ctrlDatos: "Bluetooth en modo no visible cuando no está en uso", ctrlHumano: "Verificar dispositivo emparejado antes de reproducir", controls: { cifrado: null, segmentacion: null, parches: null, respaldo: null } },
+      { id: "DEV-019", categoria: "Accesorios / Energía", tipo: "No-Break / UPS", marca: "CyberPower", modelo: "CP1000AVRLCD", serie: "CPS8839201", anio: 2024, garantia: "Vigente", ubicacion: "Estudio / Oficina", responsable: "Titular", valor: 3100, criticidad: "Media", exposicion: "Física / Eléctrica", amenaza: "Pérdida de disponibilidad y corrupción de datos por apagón", riesgo: "Medio", ctrlRed: "Equipos críticos (Módem, Router, PC) en respaldo", ctrlDatos: "Autotest de batería trimestral y protección contra picos", ctrlHumano: "No conectar electrodomésticos de alto consumo al UPS", controls: { cifrado: null, segmentacion: null, parches: null, respaldo: true } },
+      { id: "DEV-020", categoria: "Comunicación", tipo: "Teléfono Fijo", marca: "Panasonic", modelo: "KX-TGC352", serie: "PAN9920114", anio: 2022, garantia: "Vencida", ubicacion: "Sala Principal", responsable: "Hogar (General)", valor: 1200, criticidad: "Baja", exposicion: "Línea Telefónica / DECT", amenaza: "Ingeniería social telefónica (Vishing), fraude", riesgo: "Bajo", ctrlRed: "Cifrado inalámbrico DECT 6.0 entre base y auriculares", ctrlDatos: "Bloqueo de números desconocidos / spam configurado", ctrlHumano: "Nunca dar datos bancarios ni códigos SMS por teléfono", controls: { cifrado: null, segmentacion: null, parches: null, respaldo: null } },
+      { id: "DEV-021", categoria: "Electrodomésticos Inteligentes", tipo: "Pantalla Inteligente", marca: "Amazon", modelo: "Echo Show 8 (3ra Gen)", serie: "G093381920", anio: 2025, garantia: "Vencida", ubicacion: "Cocina / Comedor", responsable: "Familia", valor: 2950, criticidad: "Media", exposicion: "Red Local (IoT) / Cámara", amenaza: "Intrusión visual/auditiva en área común (cocina)", riesgo: "Medio", ctrlRed: "Conectada en subred Wi-Fi IoT aislada", ctrlDatos: "Cubierta física de cámara cerrada + 2FA Amazon", ctrlHumano: "Permisos de Drop-In solo para contactos autorizados", controls: { cifrado: true, segmentacion: true, parches: true, respaldo: null } },
+      { id: "DEV-022", categoria: "Periféricos", tipo: "Escáner", marca: "Brother", modelo: "ADS-1700W", serie: "U64920H129", anio: 2024, garantia: "Vencida", ubicacion: "Estudio / Oficina", responsable: "Titular", valor: 5600, criticidad: "Media", exposicion: "Red Local (Wi-Fi) / USB", amenaza: "Exposición de documentos digitalizados (INE, contratos)", riesgo: "Alto", ctrlRed: "Wi-Fi Direct desactivado; solo red privada", ctrlDatos: "Escaneo a carpeta cifrada local; sin caché residual", ctrlHumano: "Eliminar escaneos temporales tras subir a respaldo", controls: { cifrado: true, segmentacion: false, parches: true, respaldo: true } }
+    ];
+
+    function calcCompliance(controls) {
+      const vals = Object.values(controls).filter(v => v !== null);
+      if (vals.length === 0) return 100;
+      const passed = vals.filter(Boolean).length;
+      return Math.round((passed / vals.length) * 100);
+    }
+
+    function RiskBadge({ level }) {
+      const styles = {
+        "Crítico": "bg-rose-500/15 text-rose-300 border-rose-500/40",
+        "Crítica": "bg-rose-500/15 text-rose-300 border-rose-500/40",
+        "Alto": "bg-amber-500/15 text-amber-300 border-amber-500/40",
+        "Alta": "bg-amber-500/15 text-amber-300 border-amber-500/40",
+        "Medio": "bg-yellow-500/15 text-yellow-300 border-yellow-500/40",
+        "Media": "bg-yellow-500/15 text-yellow-300 border-yellow-500/40",
+        "Bajo": "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+        "Baja": "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+      };
+      return (
+        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[level] || "bg-slate-800 text-slate-300 border-slate-700"}`}>
+          {level}
+        </span>
+      );
+    }
+
+    function App() {
+      const [devices, setDevices] = useState(INITIAL_DEVICES);
+      const [activeTab, setActiveTab] = useState("dashboard");
+      const [search, setSearch] = useState("");
+      const [filterRisk, setFilterRisk] = useState("Todos");
+      const [filterStatus, setFilterStatus] = useState("Todos");
+      const [selectedDevice, setSelectedDevice] = useState(null);
+      const [familyChecklist, setFamilyChecklist] = useState([
+        { id: 1, text: "Activar Verificación en Dos Pasos (2FA) en correos principales y banca móvil", done: true },
+        { id: 2, text: "Separar red Wi-Fi de Invitados y dispositivos IoT de las computadoras de trabajo", done: true },
+        { id: 3, text: "Configurar bloqueo automático de pantalla en 30 segundos en smartphones", done: true },
+        { id: 4, text: "Aplicar regla de respaldo 3-2-1 en disco duro externo cifrado AES-256", done: true },
+        { id: 5, text: "Actualizar firmware del Módem Fibra Huawei y aislar Escáner Brother en subred segura", done: false }
+      ]);
+
+      const metrics = useMemo(() => {
+        const total = devices.length;
+        const totalValue = devices.reduce((acc, d) => acc + d.valor, 0);
+        const criticalHigh = devices.filter(d => d.riesgo === "Crítico" || d.riesgo === "Alto").length;
+        const compliances = devices.map(d => calcCompliance(d.controls));
+        const avgCompliance = (compliances.reduce((a, b) => a + b, 0) / total).toFixed(1);
+        const protectedCount = compliances.filter(c => c === 100).length;
+        const inProcessCount = total - protectedCount;
+        return { total, totalValue, criticalHigh, avgCompliance, protectedCount, inProcessCount };
+      }, [devices]);
+
+      const toggleControl = (devId, key) => {
+        setDevices(prev => prev.map(d => {
+          if (d.id !== devId) return d;
+          const updated = { ...d, controls: { ...d.controls, [key]: !d.controls[key] } };
+          if (selectedDevice && selectedDevice.id === devId) setSelectedDevice(updated);
+          return updated;
+        }));
+      };
+
+      const remediateAll = () => {
+        setDevices(prev => prev.map(d => {
+          const fixed = {};
+          for (const k in d.controls) {
+            fixed[k] = d.controls[k] === null ? null : true;
+          }
+          return { ...d, controls: fixed };
+        }));
+        setFamilyChecklist(prev => prev.map(item => ({ ...item, done: true })));
+      };
+
+      const filteredDevices = useMemo(() => {
+        return devices.filter(d => {
+          const pct = calcCompliance(d.controls);
+          const status = pct === 100 ? "Protegido" : "En Proceso";
+          const matchesSearch =
+            d.id.toLowerCase().includes(search.toLowerCase()) ||
+            d.tipo.toLowerCase().includes(search.toLowerCase()) ||
+            d.marca.toLowerCase().includes(search.toLowerCase()) ||
+            d.modelo.toLowerCase().includes(search.toLowerCase()) ||
+            d.ubicacion.toLowerCase().includes(search.toLowerCase());
+          const matchesRisk = filterRisk === "Todos" || d.riesgo === filterRisk;
+          const matchesStatus = filterStatus === "Todos" || status === filterStatus;
+          return matchesSearch && matchesRisk && matchesStatus;
+        });
+      }, [devices, search, filterRisk, filterStatus]);
+
+      const riskDistribution = [
+        { label: "Crítico", count: devices.filter(d => d.riesgo === "Crítico").length, color: "bg-rose-500" },
+        { label: "Alto", count: devices.filter(d => d.riesgo === "Alto").length, color: "bg-amber-500" },
+        { label: "Medio", count: devices.filter(d => d.riesgo === "Medio").length, color: "bg-yellow-400" },
+        { label: "Bajo", count: devices.filter(d => d.riesgo === "Bajo").length, color: "bg-emerald-500" }
+      ];
+
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-100">
+          {/* Top Navigation Bar */}
+          <header className="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-bold text-lg">
+                  🛡️
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">User Security Awareness</h1>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                      PROYECTO FINAL
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">Plan Integral de Protección Residencial · 22 Activos Auditados</p>
+                </div>
+              </div>
+
+              <nav className="flex flex-wrap gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                {[
+                  { id: "dashboard", label: "📊 Dashboard Ejecutivo" },
+                  { id: "matrix", label: "📋 Inventario y Riesgos" },
+                  { id: "pillars", label: "🏰 5 Pilares de Defensa" },
+                  { id: "awareness", label: "🧠 Awareness y Playbooks" }
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${
+                      activeTab === tab.id
+                        ? "bg-cyan-500 text-slate-950 font-bold shadow"
+                        : "text-slate-400 hover:text-white hover:bg-slate-800/70"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+            {/* KPI Banner */}
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-400 uppercase font-semibold">Activos Evaluados</p>
+                <p className="text-2xl sm:text-3xl font-bold text-white mt-1">{metrics.total}</p>
+                <p className="text-xs text-cyan-400 mt-1">9 categorías del hogar</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-400 uppercase font-semibold">Valor Patrimonial</p>
+                <p className="text-2xl sm:text-3xl font-bold text-white mt-1">${metrics.totalValue.toLocaleString()}</p>
+                <p className="text-xs text-slate-400 mt-1">MXN protegido</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-400 uppercase font-semibold">Riesgo Crítico / Alto</p>
+                <p className="text-2xl sm:text-3xl font-bold text-rose-400 mt-1">{metrics.criticalHigh}</p>
+                <p className="text-xs text-slate-400 mt-1">Prioridad de hardening</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-400 uppercase font-semibold">Cumplimiento Global</p>
+                <p className="text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">{metrics.avgCompliance}%</p>
+                <div className="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div className="bg-emerald-400 h-full transition-all duration-500" style={{ width: `${metrics.avgCompliance}%` }} />
+                </div>
+              </div>
+              <div className="col-span-2 lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                <div>
+                  <p className="text-xs text-slate-400 uppercase font-semibold">Estado Operativo</p>
+                  <p className="text-lg font-bold text-white mt-1">
+                    {metrics.protectedCount} Protegidos · <span className="text-amber-400">{metrics.inProcessCount} Brechas</span>
+                  </p>
+                </div>
+                {metrics.inProcessCount > 0 ? (
+                  <button
+                    onClick={remediateAll}
+                    className="mt-2 w-full py-1.5 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
+                  >
+                    ⚡ Remediar Brechas (100%)
+                  </button>
+                ) : (
+                  <span className="mt-2 text-xs font-semibold text-emerald-400">✔ Postura óptima alcanzada</span>
+                )}
+              </div>
+            </div>
+
+            {/* TAB 1: DASHBOARD */}
+            {activeTab === "dashboard" && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Left: Risk Distribution */}
+                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                  <h2 className="text-base font-bold text-white">Distribución por Riesgo Inherente</h2>
+                  <p className="text-xs text-slate-400">Clasificación previa a la aplicación de controles técnicos.</p>
+                  <div className="space-y-3 pt-2">
+                    {riskDistribution.map(item => {
+                      const pct = Math.round((item.count / metrics.total) * 100);
+                      return (
+                        <div key={item.label} className="space-y-1">
+                          <div className="flex justify-between text-xs font-medium">
+                            <span className="text-slate-200">{item.label}</span>
+                            <span className="text-slate-400">{item.count} equipos ({pct}%)</span>
+                          </div>
+                          <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div className={`${item.color} h-full rounded-full`} style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="pt-3 border-t border-slate-800 text-xs text-slate-400">
+                    Los activos de red perimetral (Módem, Router) y dispositivos personales móviles concentran el riesgo crítico por exposición directa a Internet o robo físico.
+                  </div>
+                </div>
+
+                {/* Middle: Active Gaps / Remediations */}
+                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                  <h2 className="text-base font-bold text-white">Hallazgos de Auditoría (Brechas)</h2>
+                  <p className="text-xs text-slate-400">Equipos con controles pendientes de ejecución detectados en el inventario.</p>
+                  <div className="space-y-3">
+                    {devices.filter(d => calcCompliance(d.controls) < 100).length === 0 ? (
+                      <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
+                        🎉 Todos los controles técnicos y humanos han sido remediados al 100%.
+                      </div>
+                    ) : (
+                      devices.filter(d => calcCompliance(d.controls) < 100).map(dev => (
+                        <div key={dev.id} className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-amber-300">{dev.id} · {dev.tipo} {dev.marca}</span>
+                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200">
+                              {calcCompliance(dev.controls)}%
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-300">{dev.amenaza}</p>
+                          <button
+                            onClick={() => { setSelectedDevice(dev); setActiveTab("matrix"); }}
+                            className="text-xs font-semibold text-cyan-400 hover:underline"
+                          >
+                            Inspeccionar y remediar controles →
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Right: Execution Checklist */}
+                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                  <h2 className="text-base font-bold text-white">Checklist de Ejecución Real</h2>
+                  <p className="text-xs text-slate-400">Acciones verificadas en el entorno residencial.</p>
+                  <div className="space-y-2.5">
+                    {familyChecklist.map(item => (
+                      <label
+                        key={item.id}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={item.done}
+                          onChange={() => setFamilyChecklist(prev => prev.map(x => x.id === item.id ? { ...x, done: !x.done } : x))}
+                          className="mt-0.5 accent-cyan-500"
+                        />
+                        <span className={`text-xs leading-relaxed ${item.done ? "line-through text-slate-500" : "text-slate-200"}`}>
+                          {item.text}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: MATRIX */}
+            {activeTab === "matrix" && (
+              <div className="space-y-4">
+                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-3 justify-between">
+                  <input
+                    type="text"
+                    placeholder="Buscar por ID, marca, modelo, tipo o ubicación..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="w-full md:w-96 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      value={filterRisk}
+                      onChange={e => setFilterRisk(e.target.value)}
+                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200"
+                    >
+                      <option value="Todos">Riesgo: Todos</option>
+                      <option value="Crítico">Crítico</option>
+                      <option value="Alto">Alto</option>
+                      <option value="Medio">Medio</option>
+                      <option value="Bajo">Bajo</option>
+                    </select>
+                    <select
+                      value={filterStatus}
+                      onChange={e => setFilterStatus(e.target.value)}
+                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200"
+                    >
+                      <option value="Todos">Estado: Todos</option>
+                      <option value="Protegido">Protegido (100%)</option>
+                      <option value="En Proceso">En Proceso (&lt;100%)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-950 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                            <th className="py-3 px-4">ID</th>
+                            <th className="py-3 px-4">Dispositivo</th>
+                            <th className="py-3 px-4">Riesgo</th>
+                            <th className="py-3 px-4">Cumplimiento</th>
+                            <th className="py-3 px-4">Estado</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/70 text-xs">
+                          {filteredDevices.map(dev => {
+                            const pct = calcCompliance(dev.controls);
+                            const isSelected = selectedDevice && selectedDevice.id === dev.id;
+                            return (
+                              <tr
+                                key={dev.id}
+                                onClick={() => setSelectedDevice(dev)}
+                                className={`cursor-pointer transition ${isSelected ? "bg-cyan-500/15" : "hover:bg-slate-800/50"}`}
+                              >
+                                <td className="py-3 px-4 font-bold text-cyan-400">{dev.id}</td>
+                                <td className="py-3 px-4">
+                                  <div className="font-semibold text-white">{dev.tipo} {dev.marca}</div>
+                                  <div className="text-slate-400 text-[11px]">{dev.modelo} · {dev.ubicacion}</div>
+                                </td>
+                                <td className="py-3 px-4"><RiskBadge level={dev.riesgo} /></td>
+                                <td className="py-3 px-4 font-bold text-slate-200">{pct}%</td>
+                                <td className="py-3 px-4">
+                                  {pct === 100 ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                      Protegido
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                      En Proceso
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Detail Drawer */}
+                  <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+                    {selectedDevice ? (
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+                          <div>
+                            <span className="text-xs font-bold text-cyan-400">{selectedDevice.id} · {selectedDevice.categoria}</span>
+                            <h3 className="text-base font-bold text-white mt-0.5">{selectedDevice.tipo} {selectedDevice.marca} {selectedDevice.modelo}</h3>
+                            <p className="text-xs text-slate-400">S/N: {selectedDevice.serie} · Garantía: {selectedDevice.garantia}</p>
+                          </div>
+                          <RiskBadge level={selectedDevice.riesgo} />
+                        </div>
+
+                        <div className="space-y-2 text-xs">
+                          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                            <span className="text-slate-400 block font-semibold">Amenaza Principal:</span>
+                            <span className="text-rose-300">{selectedDevice.amenaza}</span>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                            <span className="text-slate-400 block font-semibold">1. Control Técnico (Red / Acceso):</span>
+                            <span className="text-slate-200">{selectedDevice.ctrlRed}</span>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                            <span className="text-slate-400 block font-semibold">2. Control Técnico (Hardening / Datos):</span>
+                            <span className="text-slate-200">{selectedDevice.ctrlDatos}</span>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                            <span className="text-slate-400 block font-semibold">3. Control Humano (Awareness):</span>
+                            <span className="text-cyan-200">{selectedDevice.ctrlHumano}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-800 space-y-2">
+                          <p className="text-xs font-bold text-white">Simulador de Controles Aplicables (Clic para alternar):</p>
+                          {[
+                            { key: "cifrado", label: "Cifrado / MFA Activo" },
+                            { key: "segmentacion", label: "Red Segmentada / Aislamiento" },
+                            { key: "parches", label: "Parches / Firmware Actualizado" },
+                            { key: "respaldo", label: "Respaldo / Continuidad Eléctrica" }
+                          ].map(ctrl => {
+                            const val = selectedDevice.controls[ctrl.key];
+                            return (
+                              <div key={ctrl.key} className="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-950/70">
+                                <span className="text-slate-300">{ctrl.label}</span>
+                                {val === null ? (
+                                  <span className="text-slate-500 font-semibold">N/A</span>
+                                ) : (
+                                  <button
+                                    onClick={() => toggleControl(selectedDevice.id, ctrl.key)}
+                                    className={`px-2.5 py-1 rounded font-bold transition ${
+                                      val ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                                    }`}
+                                  >
+                                    {val ? "Sí (Activo)" : "No (Pendiente)"}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="h-full flex flex-col items-center justify-center text-center py-12 text-slate-400">
+                        <span className="text-3xl mb-2">🔍</span>
+                        <p className="text-sm font-semibold text-slate-300">Selecciona un dispositivo</p>
+                        <p className="text-xs mt-1">Haz clic en cualquier fila de la tabla para auditar sus 3 capas de defensa y simular controles.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: 5 PILLARS */}
+            {activeTab === "pillars" && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  {
+                    num: "01",
+                    title: "Seguridad Perimetral y de Red",
+                    devs: "DEV-004 (Router), DEV-011 (Mesh), DEV-012 (Módem)",
+                    items: [
+                      "Cambio inmediato de credenciales administrativas por defecto del proveedor.",
+                      "Cifrado Wi-Fi WPA3-Personal y desactivación de WPS y UPnP.",
+                      "DNS con filtrado de malware y phishing (Cloudflare 1.1.1.2 / Quad9).",
+                      "Red de Invitados aislada (Client Isolation) sin acceso a la LAN interna."
+                    ]
+                  },
+                  {
+                    num: "02",
+                    title: "Hardening de Cómputo y Móviles",
+                    devs: "DEV-001 (Laptop), DEV-009 (PC), DEV-003 (iPhone), DEV-010 (iPad)",
+                    items: [
+                      "Cifrado completo de disco activo (BitLocker en Windows, nativo en iOS/iPadOS).",
+                      "Bloqueo biométrico + PIN alfanumérico y bloqueo automático tras inactividad.",
+                      "Uso de cuenta de usuario estándar para navegación diaria (principio de mínimo privilegio).",
+                      "Rastreo y borrado remoto activados (Encontrar mi dispositivo) + PIN en eSIM."
+                    ]
+                  },
+                  {
+                    num: "03",
+                    title: "Aislamiento IoT y Domótica",
+                    devs: "DEV-005 (TV), DEV-007 (Cámara), DEV-008/021 (Echo), DEV-015 (Ring), DEV-016 (Yale)",
+                    items: [
+                      "Subred Wi-Fi dedicada exclusivamente para dispositivos IoT.",
+                      "Autenticación Multifactor (2FA) obligatoria en todas las apps de control.",
+                      "Cubiertas físicas de privacidad en cámaras interiores y modo silencio en micrófonos.",
+                      "Códigos PIN individuales y temporales en la cerradura inteligente Yale."
+                    ]
+                  },
+                  {
+                    num: "04",
+                    title: "Continuidad, Respaldos y Periféricos",
+                    devs: "DEV-017 (Disco WD), DEV-019 (UPS), DEV-006 (Impresora), DEV-022 (Escáner)",
+                    items: [
+                      "Regla de respaldo 3-2-1 en disco externo cifrado AES-256 desconectado (Air-gapped).",
+                      "Respaldo eléctrico con No-Break CyberPower para evitar corrupción por apagones.",
+                      "Desactivación de servicios de impresión en la nube innecesarios.",
+                      "Borrado inmediato de archivos temporales tras digitalizar documentos sensibles."
+                    ]
+                  },
+                  {
+                    num: "05",
+                    title: "Factor Humano (User Security Awareness)",
+                    devs: "Todos los integrantes del hogar (Titular y Familia)",
+                    items: [
+                      "Gestor de contraseñas centralizado con claves únicas de +14 caracteres.",
+                      "Protocolo Cero Confianza ante SMS bancarios (smishing) y correos urgentes.",
+                      "Verificación por canal alterno antes de transferir dinero o compartir códigos.",
+                      "Simulacros familiares de respuesta ante robo de celular o infección por malware."
+                    ]
+                  }
+                ].map(p => (
+                  <div key={p.num} className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                        PILAR {p.num}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-white">{p.title}</h3>
+                    <p className="text-[11px] font-semibold text-cyan-400">{p.devs}</p>
+                    <ul className="space-y-2 text-xs text-slate-300 list-disc pl-4">
+                      {p.items.map((it, idx) => <li key={idx}>{it}</li>)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* TAB 4: AWARENESS & PLAYBOOKS */}
+            {activeTab === "awareness" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                  <h2 className="text-base font-bold text-white">Playbooks de Respuesta a Incidentes en el Hogar</h2>
+                  <div className="space-y-3">
+                    {[
+                      {
+                        title: "📱 Robo o Extravío de Smartphone (DEV-003)",
+                        steps: "1) Activar Modo Perdido y Borrado Remoto desde iCloud/Find My. 2) Reportar robo de línea al operador para bloquear IMEI y eSIM. 3) Revocar sesiones activas de apps bancarias y cambiar contraseña del correo maestro."
+                      },
+                      {
+                        title: "🦠 Sospecha de Ransomware o Malware en PC (DEV-001 / DEV-009)",
+                        steps: "1) Desconectar inmediatamente el cable Ethernet y apagar el Wi-Fi del equipo (aislamiento). 2) No apagar forzadamente si está cifrando; tomar foto del mensaje. 3) Restaurar sistema limpio y recuperar archivos desde el disco Air-gapped DEV-017."
+                      },
+                      {
+                        title: "📡 Intruso Detectado en la Red Wi-Fi (DEV-004 / DEV-011)",
+                        steps: "1) Bloquear la dirección MAC desconocida desde la app TP-Link Tether/Deco. 2) Cambiar contraseña de la red Wi-Fi principal (WPA3) y clave del panel admin. 3) Verificar que WPS siga desactivado."
+                      },
+                      {
+                        title: "🔐 Compromiso de Cuenta o Código de Cerradura (DEV-016)",
+                        steps: "1) Eliminar de inmediato el PIN comprometido desde la app Yale. 2) Cambiar contraseña de la cuenta principal y verificar tokens 2FA. 3) Revisar bitácora de aperturas físicas recientes."
+                      }
+                    ].map((pb, i) => (
+                      <div key={i} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                        <h3 className="text-xs font-bold text-cyan-300">{pb.title}</h3>
+                        <p className="text-xs text-slate-300 leading-relaxed">{pb.steps}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                  <h2 className="text-base font-bold text-white">Reglas de Oro de Concientización Familiar</h2>
+                  <p className="text-xs text-slate-400">Política interna de seguridad para todos los usuarios del hogar:</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[
+                      { icon: "🔑", rule: "Nunca reutilizar contraseñas entre correo, redes sociales y bancos." },
+                      { icon: "📩", rule: "Ningún banco pide claves, NIP o códigos SMS por llamada o enlace." },
+                      { icon: "📶", rule: "Las visitas siempre se conectan a la Red de Invitados, nunca a la principal." },
+                      { icon: "💾", rule: "No conectar memorias USB encontradas o sin escanear previamente." },
+                      { icon: "🔄", rule: "No posponer actualizaciones de seguridad de Windows, iOS o apps IoT." },
+                      { icon: "📷", rule: "Mantener cubiertas de privacidad cerradas en cámaras de interiores." }
+                    ].map((r, i) => (
+                      <div key={i} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-2.5">
+                        <span className="text-lg">{r.icon}</span>
+                        <p className="text-xs text-slate-200 leading-relaxed">{r.rule}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
